@@ -1,0 +1,12 @@
+# Solo para equipos con una CA de inspección HTTPS aprobada.
+services:
+  backend:
+    build:
+      secrets: [build_ca]
+  frontend:
+    build:
+      secrets: [build_ca]
+secrets:
+  build_ca:
+    file: ${BUILD_CA_FILE:?Especifica el PEM público de confianza}
+

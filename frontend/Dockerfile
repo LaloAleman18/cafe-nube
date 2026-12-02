@@ -1,0 +1,12 @@
+FROM node:22-alpine AS build
+WORKDIR /src
+COPY package*.json ./
+RUN --mount=type=secret,id=build_ca if [ -s /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca; fi; npm ci
+COPY . .
+ARG APP_NAME="Café Nube"
+ENV VITE_APP_NAME=$APP_NAME
+RUN npm test && npm run build
+FROM nginx:1.28-alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /src/dist /usr/share/nginx/html
+EXPOSE 80
