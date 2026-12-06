@@ -42,6 +42,7 @@ El nombre se configura con `APP_NAME`; reconstruye el frontend para aplicarlo a 
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Alta del administrador inicial. Correo nuevo y contraseña de 12 caracteres o más, máximo 72 bytes. El arranque conserva las cuentas existentes. Tras el alta puedes vaciar ambos campos. |
 | `HTTP_PORT`, `BIND_ADDRESS` | Puerto y dirección publicados. Por defecto `8080` y `127.0.0.1`. |
 | `APP_NAME`, `CORS_ORIGINS` | Marca compilada y orígenes exactos separados por comas. Incluye esquema y puerto cuando corresponda. |
+| `VITE_BASE_PATH`, `VITE_API_BASE` | Prefijos de compilación del frontend. Para el proxy de esta instalación usa `/pro-3/` y `/pro-3-api`, respectivamente. Reconstruye la imagen al cambiarlos. |
 | `API_DOCS` | Habilita Swagger y OpenAPI. Usa `false` en producción si el contrato debe permanecer privado. |
 | `IMAGE_TAG` | Etiqueta local por omisión. Jenkins fija el SHA completo del commit. |
 | `DEV_API_ORIGIN` | Destino del proxy de Vite en desarrollo. Por defecto `http://localhost:8080`. |

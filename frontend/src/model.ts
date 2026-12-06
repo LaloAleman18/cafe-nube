@@ -1,4 +1,5 @@
 export const brand = import.meta.env.VITE_APP_NAME || "Café Nube";
+const API_BASE = (import.meta.env.VITE_API_BASE || "/api").replace(/\/$/, "");
 export const money = (n: number) =>
   new Intl.NumberFormat("es-MX", {
     style: "currency",
@@ -58,7 +59,7 @@ export async function api<T>(
 ): Promise<T> {
   let response: Response;
   try {
-    response = await fetch("/api/" + path, {
+    response = await fetch(API_BASE + "/" + path, {
       method,
       headers: {
         ...(body ? { "Content-Type": "application/json" } : {}),
