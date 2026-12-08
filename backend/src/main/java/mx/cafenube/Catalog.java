@@ -7,7 +7,9 @@ import java.math.BigDecimal;
 import java.util.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -75,9 +77,12 @@ class Catalog {
 
   @PostMapping("/admin/categories")
   @SecurityRequirement(name = "bearer")
+  @Transactional
   Category add(@Valid @RequestBody CategoryInput c) {
-    return db.sql("insert into categories(name) values (?) returning *")
-        .param(c.name().strip())
+    var key = new GeneratedKeyHolder();
+    db.sql("insert into categories(name) values (?)").param(c.name().strip()).update(key, "id");
+    return db.sql("select * from categories where id=?")
+        .param(key.getKey().longValue())
         .query(Category.class)
         .single();
   }
@@ -97,12 +102,17 @@ class Catalog {
 
   @PostMapping("/admin/products")
   @SecurityRequirement(name = "bearer")
+  @Transactional
   Product add(@Valid @RequestBody ProductInput p) {
-    return db.sql(
+    var key = new GeneratedKeyHolder();
+    db.sql(
             "insert into products(category_id,name,description,image,price,available) values"
-                + " (?,?,?,?,?,?) returning *")
+                + " (?,?,?,?,?,?)")
         .params(
             p.categoryId(), p.name().strip(), p.description(), p.image(), p.price(), p.available())
+        .update(key, "id");
+    return db.sql("select * from products where id=?")
+        .param(key.getKey().longValue())
         .query(Product.class)
         .single();
   }

@@ -8,6 +8,7 @@ import java.time.*;
 import java.util.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -58,11 +59,11 @@ class Orders {
   record Header(
       long id,
       long customerId,
-      UUID requestId,
+      String requestId,
       Mode mode,
       Integer tableNumber,
       Status status,
-      OffsetDateTime createdAt) {}
+      LocalDateTime createdAt) {}
 
   record Line(long productId, String name, BigDecimal price, int quantity) {}
 
@@ -87,7 +88,14 @@ class Orders {
         lines.stream()
             .map(l -> l.price().multiply(BigDecimal.valueOf(l.quantity())))
             .reduce(BigDecimal.ZERO, BigDecimal::add);
-    return new Receipt(h.id(), h.mode(), h.tableNumber(), h.status(), h.createdAt(), lines, total);
+    return new Receipt(
+        h.id(),
+        h.mode(),
+        h.tableNumber(),
+        h.status(),
+        h.createdAt().atOffset(ZoneOffset.UTC),
+        lines,
+        total);
   }
 
   @PostMapping
@@ -101,18 +109,22 @@ class Orders {
     db.sql("select id from accounts where id=? for update").param(owner).query(Long.class).single();
     var previous =
         db.sql("select * from orders where customer_id=? and request_id=?")
-            .params(owner, body.requestId())
+            .params(owner, body.requestId().toString())
             .query(Header.class)
             .optional();
     if (previous.isPresent()) return receipt(previous.get());
+    var key = new GeneratedKeyHolder();
+    db.sql(
+            "insert into orders(customer_id,request_id,mode,table_number) values"
+                + " (:owner,:request,:mode,:mesa)")
+        .param("owner", owner)
+        .param("request", body.requestId().toString())
+        .param("mode", body.mode().name())
+        .param("mesa", body.tableNumber(), java.sql.Types.INTEGER)
+        .update(key, "id");
     var header =
-        db.sql(
-                "insert into orders(customer_id,request_id,mode,table_number) values"
-                    + " (:owner,:request,:mode,:mesa) returning *")
-            .param("owner", owner)
-            .param("request", body.requestId())
-            .param("mode", body.mode().name())
-            .param("mesa", body.tableNumber(), java.sql.Types.INTEGER)
+        db.sql("select * from orders where id=?")
+            .param(key.getKey().longValue())
             .query(Header.class)
             .single();
     var used = new HashSet<Long>();
@@ -157,8 +169,12 @@ class Orders {
     if (date != null) {
       var zone = ZoneId.of("America/Mexico_City");
       sql.append(" and created_at>=? and created_at<?");
-      args.add(date.atStartOfDay(zone).toOffsetDateTime());
-      args.add(date.plusDays(1).atStartOfDay(zone).toOffsetDateTime());
+      args.add(date.atStartOfDay(zone).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime());
+      args.add(
+          date.plusDays(1)
+              .atStartOfDay(zone)
+              .withZoneSameInstant(ZoneOffset.UTC)
+              .toLocalDateTime());
     }
     return db
         .sql(sql + " order by id desc limit 100")
@@ -183,10 +199,8 @@ class Orders {
     if (!old.status().allows(change.status()))
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "El pedido ya cambió o la transición no está permitida.");
+    db.sql("update orders set status=? where id=?").params(change.status().name(), id).update();
     return receipt(
-        db.sql("update orders set status=? where id=? returning *")
-            .params(change.status().name(), id)
-            .query(Header.class)
-            .single());
+        db.sql("select * from orders where id=?").param(id).query(Header.class).single());
   }
 }
