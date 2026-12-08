@@ -1,6 +1,6 @@
 # Café Nube
 
-PWA en español para tomar pedidos de cafetería, recogerlos o consumirlos en mesa. El precio se expresa en MXN. El cobro se realizara en el local.
+PWA en español para tomar pedidos de cafetería, recogerlos o consumirlos en mesa. El precio se expresa en MXN. El cobro se realizara en el locaaaaal.
 
 ## Arranque local
 
