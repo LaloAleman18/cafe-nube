@@ -8,11 +8,11 @@ Requisitos: Git, Docker con contenedores Linux y Docker Compose v2.20 o superior
 
 ```sh
 node scripts/init-env.mjs
-docker compose up -d --build --wait
-docker compose ps
+docker compose -f compose.local.yml up -d --build --wait
+docker compose -f compose.local.yml ps
 ```
 
-El primer comando crea un archivo privado `.env`, con claves aleatorias y la cuenta local `admin@cafe.local`. Ejecútalo una sola vez. También puedes copiar `.env.example` y completar los valores a mano. Abre [la aplicación](http://localhost:8080), [Swagger UI](http://localhost:8080/swagger-ui.html) o [el contrato JSON](http://localhost:8080/v3/api-docs). Si cambias `HTTP_PORT`, usa ese puerto en los enlaces y en `CORS_ORIGINS`. Para detener el proyecto conservando pedidos: `docker compose down`. Para volver a abrirlo: `docker compose up -d --wait`.
+El primer comando crea un archivo privado `.env`, con claves aleatorias y la cuenta local `admin@cafe.local`. Ejecútalo una sola vez. También puedes copiar `.env.example` y completar los valores a mano. Abre [la aplicación](http://localhost:8080), [Swagger UI](http://localhost:8080/swagger-ui.html) o [el contrato JSON](http://localhost:8080/v3/api-docs). Si cambias `HTTP_PORT`, usa ese puerto en los enlaces y en `CORS_ORIGINS`. Para detener el proyecto conservando pedidos: `docker compose -f compose.local.yml down`. Para volver a abrirlo: `docker compose -f compose.local.yml up -d --wait`.
 
 ### Probar los tres roles
 
@@ -27,7 +27,7 @@ El primer comando crea un archivo privado `.env`, con claves aleatorias y la cue
 | Responsable | Archivos | Contrato |
 | --- | --- | --- |
 | Frontend y PWA | `frontend/src`, `public`, `scripts/sw.mjs` | React y TypeScript consumen JSON en `/api`. El service worker precarga archivos estáticos versionados. |
-| Backend, seguridad y datos | `backend/src/main/java/mx/cafenube`, `resources/db/mysql` | Spring Boot 3.5, Java 21, JDBC, Spring Security y Flyway. MySQL 8.4 guarda cuentas, catálogo y pedidos. |
+| Backend, seguridad y datos | `backend/src/main/java/mx/cafenube`, `resources/db/mysql` | Spring Boot 3.5, Java 21, JDBC, Spring Security y Flyway. MySQL 8.0 guarda cuentas, catálogo y pedidos. |
 | DevOps e integración | Dockerfiles, Compose y guía de Jenkins | NGINX sirve la PWA y reenvía la API por el mismo origen. Solo se publica el puerto web. |
 
 El nombre se configura con `APP_NAME`; reconstruye el frontend para aplicarlo a la interfaz y al manifiesto. La base conserva el precio y nombre de cada línea al confirmar. El servidor calcula el total y valida disponibilidad, cantidades, rol y propietario. Los cambios de estado se serializan por pedido y la creación es transaccional. El JWT HS256 expira en una hora; la aplicación mantiene el token en la sesión de la pestaña. La API lee el rol y el estado actuales del usuario en cada petición autenticada.
@@ -72,7 +72,7 @@ mvn package
 
 Maven requiere un JDK 21. En Docker las etapas de construcción ejecutan Vitest y JUnit. En Linux, después de construir las imágenes, `IMAGE_TAG=local bash ci/integration.sh` inicia un stack MySQL desechable y verifica registro, roles, catálogo, pedidos, fechas y reintentos; elimina exclusivamente su propio volumen al terminar. Requiere Bash y Docker, sin Python instalado en el host. El historial devuelve hasta 100 pedidos recientes por filtro.
 
-Si tu equipo usa inspección HTTPS, solicita al administrador de red su certificado raíz público en PEM. Define `BUILD_CA_FILE` con la ruta al PEM y construye con `docker compose -f docker-compose.yml -f compose.build-ca.yml build`. Después usa `docker compose up -d --no-build --wait`. El certificado entra únicamente en la etapa de construcción. No se desactiva la validación TLS.
+Si tu equipo usa inspección HTTPS, solicita al administrador de red su certificado raíz público en PEM. Define `BUILD_CA_FILE` con la ruta al PEM y construye con `docker compose -f compose.local.yml -f compose.build-ca.yml build`. Después usa `docker compose -f compose.local.yml up -d --no-build --wait`. El certificado entra únicamente en la etapa de construcción. No se desactiva la validación TLS.
 
 ## Ramas y despliegues
 

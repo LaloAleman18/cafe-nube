@@ -2,7 +2,7 @@ server {
     listen 80;
     root /usr/share/nginx/html;
     location ~ ^/(api/|actuator/health$|swagger-ui|v3/api-docs) {
-        proxy_pass http://backend:8080;
+        proxy_pass http://${CAFE_BACKEND}:8080;
         proxy_set_header Host $http_host;
     }
     location /assets/ { expires 1y; try_files $uri =404; }

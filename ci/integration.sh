@@ -4,7 +4,7 @@ umask 077
 : "${IMAGE_TAG:?Primero construye las imagenes con IMAGE_TAG}"
 config=$(mktemp)
 project="cafe-nube-ci-$$-$(date +%s)"
-compose() { docker compose -p "$project" --env-file "$config" -f docker-compose.yml "$@"; }
+compose() { docker compose -p "$project" --env-file "$config" -f compose.local.yml "$@"; }
 cleanup() {
     local result=$?
     trap - EXIT

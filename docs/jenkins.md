@@ -63,3 +63,5 @@ git push origin prod
 ```
 
 El segundo push dispara `cafe-nube-prod`. Ningún comando de esta guía ha sido ejecutado como parte de la corrección local.
+
+Configuración actual: test y prod usan el servidor compartido spendly-mysql:3306 en la red externa app-net (ENV_DOCKER_NETWORK=spendly-net en EC2). Cada proyecto usa su nombre Compose como esquema y usuario, con DB_PASSWORD de su credencial. Docker Compose de despliegue administra solo frontend y backend. compose.local.yml conserva MySQL 8.0 aislado para desarrollo y CI.

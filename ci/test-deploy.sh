@@ -10,7 +10,7 @@ cat > "$tmp/mock/docker" <<'MOCK'
 set -eu
 printf '%s %s\n' "$IMAGE_TAG" "$*" >> "$CALLS"
 if [[ " $* " == *' up '* && "$IMAGE_TAG" == "${FAIL_TAG:-}" ]]; then exit 1; fi
-if [[ " $* " == *' exec '* ]]; then echo 'synthetic backup'; fi
+if [[ " $* " == *' exec '* || " $* " == *' mysqldump '* ]]; then echo 'synthetic backup'; fi
 MOCK
 chmod +x "$tmp/mock/docker"
 export PATH="$tmp/mock:$PATH" CALLS="$tmp/calls" RELEASE_ROOT="$tmp/releases" ENV_FILE="$tmp/env"

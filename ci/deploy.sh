@@ -14,6 +14,8 @@ mkdir -p "$root"
 release=$(mktemp -d "$root/$IMAGE_TAG.XXXXXX")
 # Acepta archivos de credenciales creados en Windows sin alterar sus valores.
 sed 's/\r$//' "$ENV_FILE" > "$release/.env"
+# Nombre fÃƒÂ­sico de la red comÃƒÂºn en la EC2.
+grep -q '^ENV_DOCKER_NETWORK=' "$release/.env" || printf '\nENV_DOCKER_NETWORK=spendly-net\n' >> "$release/.env"
 chmod 600 "$release/.env"
 cp docker-compose.yml "$release/"
 printf '%s\n' "$IMAGE_TAG" > "$release/sha"
@@ -53,7 +55,7 @@ rollback() {
 trap rollback ERR INT TERM
 if [[ -f "$old/sha" ]]; then
     stack "$old" stop frontend backend
-    stack "$old" exec -T db sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --no-tablespaces "$MYSQL_DATABASE"' > "$release/pre-deploy.sql"
+    docker run --rm --network "$(sed -n 's/^ENV_DOCKER_NETWORK=//p' "$old/.env" | tail -1)" --env-file "$old/.env" --entrypoint sh mysql:8.0 -ec 'MYSQL_PWD="$DB_PASSWORD" mysqldump --no-tablespaces --set-gtid-purged=OFF --single-transaction -h spendly-mysql -u "$1" "$1"' sh "cafe-nube-$target" > "$release/pre-deploy.sql"
 fi
 stack "$release" up -d --no-build --wait --wait-timeout 240
 stack "$release" exec -T frontend wget -qO /dev/null http://127.0.0.1/api/menu
