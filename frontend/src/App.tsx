@@ -231,7 +231,7 @@ function App() {
                   {visible.map((p) => (
                     <article className="product" key={p.id}>
                       {p.image ? (
-                        <img src={p.image} alt={p.name} />
+                        <img src={p.image.startsWith("/media/") ? import.meta.env.BASE_URL + p.image.slice(1) : p.image} alt={p.name} />
                       ) : (
                         <div className="placeholder">
                           <Icon name="cup" size={42} />
@@ -389,4 +389,8 @@ function App() {
 document.title = brand;
 createRoot(document.getElementById("root")!).render(<App />);
 if (import.meta.env.PROD && "serviceWorker" in navigator)
-  navigator.serviceWorker.register("/sw.js").catch(() => {});
+  navigator.serviceWorker
+    .register(`${import.meta.env.BASE_URL}sw.js`, {
+      scope: import.meta.env.BASE_URL,
+    })
+    .catch(() => {});

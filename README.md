@@ -27,7 +27,7 @@ El primer comando crea un archivo privado `.env`, con claves aleatorias y la cue
 | Responsable | Archivos | Contrato |
 | --- | --- | --- |
 | Frontend y PWA | `frontend/src`, `public`, `scripts/sw.mjs` | React y TypeScript consumen JSON en `/api`. El service worker precarga archivos estáticos versionados. |
-| Backend, seguridad y datos | `backend/src/main/java/mx/cafenube`, `resources/db/migration` | Spring Boot 3.5, Java 21, JDBC, Spring Security y Flyway. PostgreSQL 16 guarda cuentas, catálogo y pedidos. |
+| Backend, seguridad y datos | `backend/src/main/java/mx/cafenube`, `resources/db/mysql` | Spring Boot 3.5, Java 21, JDBC, Spring Security y Flyway. MySQL 8.4 guarda cuentas, catálogo y pedidos. |
 | DevOps e integración | Dockerfiles, Compose y guía de Jenkins | NGINX sirve la PWA y reenvía la API por el mismo origen. Solo se publica el puerto web. |
 
 El nombre se configura con `APP_NAME`; reconstruye el frontend para aplicarlo a la interfaz y al manifiesto. La base conserva el precio y nombre de cada línea al confirmar. El servidor calcula el total y valida disponibilidad, cantidades, rol y propietario. Los cambios de estado se serializan por pedido y la creación es transaccional. El JWT HS256 expira en una hora; la aplicación mantiene el token en la sesión de la pestaña. La API lee el rol y el estado actuales del usuario en cada petición autenticada.
@@ -36,14 +36,16 @@ El nombre se configura con `APP_NAME`; reconstruye el frontend para aplicarlo a 
 
 | Variable | Uso |
 | --- | --- |
-| `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Base, usuario y contraseña por entorno. PostgreSQL usa los valores al inicializar el volumen. Una rotación posterior exige cambiar también la cuenta dentro de PostgreSQL. |
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Base, usuario y contraseña por entorno. MySQL usa los valores al inicializar el volumen. Una rotación posterior exige cambiar también la cuenta dentro de MySQL. |
+| `MYSQL_ROOT_PASSWORD` | Clave administrativa de MySQL, distinta de DB_PASSWORD; usada en respaldos, nunca por la aplicación. |
 | `DATABASE_URL` | Compose construye la URL JDBC con el servicio interno `db`. Para ejecutar el JAR fuera de Compose, define esta URL junto con las variables de acceso. |
 | `JWT_SECRET` | Base64 de al menos 32 bytes aleatorios. Rotar esta clave invalida sesiones. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Alta del administrador inicial. Correo nuevo y contraseña de 12 caracteres o más, máximo 72 bytes. El arranque conserva las cuentas existentes. Tras el alta puedes vaciar ambos campos. |
 | `HTTP_PORT`, `BIND_ADDRESS` | Puerto y dirección publicados. Por defecto `8080` y `127.0.0.1`. |
 | `APP_NAME`, `CORS_ORIGINS` | Marca compilada y orígenes exactos separados por comas. Incluye esquema y puerto cuando corresponda. |
+| `VITE_BASE_PATH`, `VITE_API_BASE` | Prefijos de compilación del frontend. Para el proxy de esta instalación usa `/pro-3/` y `/pro-3-api`, respectivamente. Reconstruye la imagen al cambiarlos. |
 | `API_DOCS` | Habilita Swagger y OpenAPI. Usa `false` en producción si el contrato debe permanecer privado. |
-| `IMAGE_TAG` | Etiqueta local por omisión. Jenkins fija el SHA completo del commit. |
+| `IMAGE_TAG` | Etiqueta local por omisión. Jenkins fija entorno, SHA y número de ejecución. |
 | `DEV_API_ORIGIN` | Destino del proxy de Vite en desarrollo. Por defecto `http://localhost:8080`. |
 
 ## Contrato de la API
@@ -68,15 +70,19 @@ mvn test
 mvn package
 ```
 
-Maven requiere un JDK 21. En Docker las etapas de construcción ejecutan Vitest y JUnit. El historial devuelve hasta 100 pedidos recientes por filtro.
+Maven requiere un JDK 21. En Docker las etapas de construcción ejecutan Vitest y JUnit. En Linux, después de construir las imágenes, `IMAGE_TAG=local bash ci/integration.sh` inicia un stack MySQL desechable y verifica registro, roles, catálogo, pedidos, fechas y reintentos; elimina exclusivamente su propio volumen al terminar. Requiere Bash y Docker, sin Python instalado en el host. El historial devuelve hasta 100 pedidos recientes por filtro.
 
 Si tu equipo usa inspección HTTPS, solicita al administrador de red su certificado raíz público en PEM. Define `BUILD_CA_FILE` con la ruta al PEM y construye con `docker compose -f docker-compose.yml -f compose.build-ca.yml build`. Después usa `docker compose up -d --no-build --wait`. El certificado entra únicamente en la etapa de construcción. No se desactiva la validación TLS.
 
 ## Ramas y despliegues
 
-[Guía de Jenkins y promoción](docs/jenkins.md). La implementación de los pipelines queda pendiente.
+[Guía de Jenkins y promoción](docs/jenkins.md). El Jenkinsfile compartido implementa CI y despliegue para test y prod.
 
 ## Imágenes del menú
 
 Fotografías servidas como archivos locales. Fuentes: [cafetería](https://images.unsplash.com/photo-1442512595331-e89e73853f31), [latte](https://images.unsplash.com/photo-1541167760496-1628856ab772), [croissant](https://images.unsplash.com/photo-1555507036-ab1f4038808a) y [tostada](https://images.unsplash.com/photo-1525351484163-7529414344d8). El administrador puede usar una imagen HTTPS o una ruta de `/media/`.
 
+
+## Migración de datos
+
+Consulta [la transición a MySQL](docs/migracion-mysql.md) antes del primer cambio en producción. Define MYSQL_ROOT_PASSWORD además de DB_PASSWORD. El nuevo volumen es mysql_datos.
