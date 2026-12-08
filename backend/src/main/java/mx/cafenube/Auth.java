@@ -10,9 +10,11 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -55,8 +57,8 @@ class Auth {
         throw new IllegalArgumentException("Revisa ADMIN_EMAIL");
       validatePassword(password);
       db.sql(
-              "insert into accounts(email,hash,role) values (?,?,'ADMIN') on conflict(email) do"
-                  + " nothing")
+              "insert into accounts(email,hash,role) values (?,?,'ADMIN') on duplicate key update"
+                  + " id=id")
           .params(email(username), passwords.encode(password))
           .update();
     };
@@ -64,11 +66,16 @@ class Auth {
 
   @PostMapping("/register")
   @ResponseStatus(HttpStatus.CREATED)
+  @Transactional
   Session register(@Valid @RequestBody Credentials body) {
     validatePassword(body.password());
+    var key = new GeneratedKeyHolder();
+    db.sql("insert into accounts(email,hash,role) values (?,?,'CUSTOMER')")
+        .params(email(body.email()), passwords.encode(body.password()))
+        .update(key, "id");
     var account =
-        db.sql("insert into accounts(email,hash,role) values (?,?,'CUSTOMER') returning *")
-            .params(email(body.email()), passwords.encode(body.password()))
+        db.sql("select * from accounts where id=?")
+            .param(key.getKey().longValue())
             .query(Account.class)
             .single();
     return session(account);

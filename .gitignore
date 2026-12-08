@@ -8,3 +8,7 @@ target/
 .idea/
 .deploy/
 
+
+# Respaldos de migracion; nunca publicar datos de usuarios.
+*.dump
+pre-deploy.sql
