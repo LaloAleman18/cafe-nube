@@ -7,7 +7,7 @@ export function Account({ onSession }: { onSession: (s: Session) => void }) {
   return (
     <section className="panel account">
       <span className="eyebrow">MI CUENTA</span>
-      <h1>{signup ? "Crea tu cuenta" : "Bienvenido de vuelta"}</h1>
+      <h1>{signup ? "Nos vemos pronto" : "Nos vemos pronto"}</h1>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
